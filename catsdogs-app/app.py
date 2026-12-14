@@ -6,7 +6,8 @@ votes = {"cats": 0, "dogs": 0}
 PAGE = """<h1>Cats vs Dogs</h1>
 <form method="post" action="/vote"><button name="choice" value="cats">Vote Cats</button>
 <button name="choice" value="dogs">Vote Dogs</button></form>
-<p>Cats: {cats} | Dogs: {dogs}</p>"""
+<p>Cats: {cats} | Dogs: {dogs}</p>
+<small>v2 - deployed via CI/CD</small>"""
 
 
 @app.route("/")
