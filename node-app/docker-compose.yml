@@ -1,6 +1,6 @@
 services:
   web:
-    image: ${DOCKERHUB_USER:-octehckie18}/node-mongo-app:v1.0
+    image: ${DOCKERHUB_USER:-omkaartehckie}/node-mongo-app:v1.0
     build: .
     ports:
       - "3000:3000"
