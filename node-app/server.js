@@ -16,6 +16,8 @@ app.get('/', async (req, res) => {
   res.send(`<h1>Hello from Node.js + MongoDB!</h1><p>Total visits: ${count}</p>`);
 });
 
+app.get('/version', (req, res) => res.json({ version: '1.0' }));
+
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 if (require.main === module) {
