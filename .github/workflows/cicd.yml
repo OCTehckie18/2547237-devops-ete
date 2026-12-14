@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/catsdogs-app
+  IMAGE: omkaartehckie/catsdogs-app
 
 jobs:
   build-test:
@@ -25,19 +25,15 @@ jobs:
   publish:
     needs: build-test
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: omkaartehckie
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build and push Docker image
         run: |
-          IMG=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          IMG=$IMAGE
           docker build -t $IMG:${{ github.sha }} -t $IMG:latest catsdogs-app
           docker push $IMG:${{ github.sha }}
           docker push $IMG:latest
@@ -51,9 +47,9 @@ jobs:
         uses: helm/kind-action@v1
       - name: Deploy updated image to Kubernetes
         run: |
-          IMG=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]'):${{ github.sha }}
+          IMG=$IMAGE:${{ github.sha }}
           sed "s#IMAGE_PLACEHOLDER#$IMG#" k8s/ci/deploy.yaml > /tmp/deploy.yaml
-          # the image is public once the package visibility is set to public; otherwise load it
+          # build the same commit image and load it into the kind cluster
           docker build -t $IMG catsdogs-app
           kind load docker-image $IMG --name chart-testing
           kubectl apply -f /tmp/deploy.yaml

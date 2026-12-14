@@ -1,0 +1,25 @@
+$ kubectl scale deployment catsdogs --replicas=0  (simulate outage)  
+Mon, Dec 14, 2026  9:03:01 AM
+deployment.apps/catsdogs scaled
+
+$ kubectl get deployment catsdogs
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+catsdogs   0/0     0            0           34m
+
+$ Prometheus active alerts
+CatsDogsAppDown critical firing
+
+$ Alertmanager received alerts
+CatsDogsAppDown active Cats vs Dogs app has no available replicas
+Watchdog active An alert that should always be firing to certify that Alertmanager is working properly.
+
+$ kubectl logs deploy/alert-webhook -n monitoring (notification received)
+      1                     "alertname": "CatsDogsAppDown",
+      1                     "summary": "Cats vs Dogs app has no available replicas"
+      1                 "status": "firing",
+      1             "alertname": "CatsDogsAppDown"
+      1             "alertname": "CatsDogsAppDown",
+      1             "summary": "Cats vs Dogs app has no available replicas"
+      1         "receiver": "ops-team",
+      1         "status": "firing",
+      1     "body": "{\"receiver\":\"ops-team\",\"status\":\"firing\",\"alerts\":[{\"status\":\"firing\",\"labels\":{\"alertname\":\"CatsDogsAppDown\",\"container\":\"kube-state-metrics\",\"deployment\":\"catsdogs\",\"endpoint\":\"http\",\"instance\":\"10.244.0.27:8080\",\"job\":\"kube-state-metrics\",\"namespace\":\"default\",\"pod\":\"monitoring-kube-state-metrics-ff7ff689b-dvh4t\",\"prometheus\":\"monitoring/monitoring-kube-prometheus-prometheus\",\"service\":\"monitoring-kube-state-metrics\",\"severity\":\"critical\"},\"annotations\":{\"description\":\"Deployment catsdogs has 0 available replicas.\",\"summary\":\"Cats vs Dogs app has no available replicas\"},\"startsAt\":\"2026-12-14T03:33:50.485Z\",\"endsAt\":\"0001-01-01T00:00:00Z\",\"generatorURL\":\"http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_deployment_status_replicas_available%7Bdeployment%3D%22catsdogs%22%2Cnamespace%3D%22default%22%7D+%3C+1\\u0026g0.tab=1\",\"fingerprint\":\"3345eb201aab76d5\"}],\"notification_reason\":\"first notification\",\"groupLabels\":{\"alertname\":\"CatsDogsAppDown\"},\"commonLabels\":{\"alertname\":\"CatsDogsAppDown\",\"container\":\"kube-state-metrics\",\"deployment\":\"catsdogs\",\"endpoint\":\"http\",\"instance\":\"10.244.0.27:8080\",\"job\":\"kube-state-metrics\",\"namespace\":\"default\",\"pod\":\"monitoring-kube-state-metrics-ff7ff689b-dvh4t\",\"prometheus\":\"monitoring/monitoring-kube-prometheus-prometheus\",\"service\":\"monitoring-kube-state-metrics\",\"severity\":\"critical\"},\"commonAnnotations\":{\"description\":\"Deployment catsdogs has 0 available replicas.\",\"summary\":\"Cats vs Dogs app has no available replicas\"},\"routeLabels\":{},\"externalURL\":\"http://monitoring-kube-prometheus-alertmanager.monitoring:9093\",\"version\":\"4\",\"groupKey\":\"{}:{alertname=\\\"CatsDogsAppDown\\\"}\",\"truncatedAlerts\":0}\n",
