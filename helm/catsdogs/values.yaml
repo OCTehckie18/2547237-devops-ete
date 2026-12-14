@@ -1,0 +1,14 @@
+replicaCount: 2
+image:
+  repository: dockersamples/examplevotingapp_vote
+  tag: before
+service:
+  type: ClusterIP
+  port: 80
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 250m, memory: 256Mi}
+config:
+  OPTION_A: "Cats"
+  OPTION_B: "Dogs"
+  LOG_LEVEL: "info"

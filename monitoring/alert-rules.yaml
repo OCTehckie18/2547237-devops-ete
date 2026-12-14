@@ -1,0 +1,40 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: catsdogs-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: catsdogs.rules
+      rules:
+        - alert: CatsDogsAppDown
+          expr: kube_deployment_status_replicas_available{deployment="catsdogs",namespace="default"} < 1
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "Cats vs Dogs app has no available replicas"
+            description: "Deployment catsdogs has {{ $value }} available replicas."
+        - alert: CatsDogsPodsUnavailable
+          expr: kube_deployment_status_replicas_available{deployment="catsdogs",namespace="default"} < kube_deployment_spec_replicas{deployment="catsdogs",namespace="default"}
+          for: 30s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cats vs Dogs has fewer available pods than desired"
+        - alert: CatsDogsHighMemory
+          expr: sum(container_memory_working_set_bytes{namespace="default",pod=~"catsdogs-.*",container="vote"}) by (pod) / 268435456 > 0.8
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is using >80% of its 256Mi memory limit"
+        - alert: CatsDogsHighCPU
+          expr: sum(rate(container_cpu_usage_seconds_total{namespace="default",pod=~"catsdogs-.*",container="vote"}[1m])) by (pod) / 0.25 > 0.8
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is using >80% of its CPU limit"

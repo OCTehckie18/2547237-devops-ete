@@ -1,0 +1,33 @@
+# Deployed by the CI/CD pipeline. IMAGE_PLACEHOLDER is replaced with the freshly built image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsdogs-ci
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: catsdogs-ci}
+  template:
+    metadata:
+      labels: {app: catsdogs-ci}
+    spec:
+      containers:
+        - name: web
+          image: IMAGE_PLACEHOLDER
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: {path: /healthz, port: 80}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catsdogs-ci
+spec:
+  selector: {app: catsdogs-ci}
+  ports:
+    - port: 80
+      targetPort: 80

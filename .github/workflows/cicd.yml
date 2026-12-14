@@ -1,0 +1,66 @@
+name: Cats vs Dogs CI/CD (Q2a)
+
+on:
+  push:
+    branches: [main]
+    paths: ["catsdogs-app/**", "k8s/ci/**", ".github/workflows/cicd.yml"]
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/catsdogs-app
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Build - install dependencies
+        run: pip install -r catsdogs-app/requirements.txt
+      - name: Test - run unit tests
+        working-directory: catsdogs-app
+        run: python -m pytest -v
+
+  publish:
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push Docker image
+        run: |
+          IMG=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          docker build -t $IMG:${{ github.sha }} -t $IMG:latest catsdogs-app
+          docker push $IMG:${{ github.sha }}
+          docker push $IMG:latest
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Kubernetes cluster (kind)
+        uses: helm/kind-action@v1
+      - name: Deploy updated image to Kubernetes
+        run: |
+          IMG=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]'):${{ github.sha }}
+          sed "s#IMAGE_PLACEHOLDER#$IMG#" k8s/ci/deploy.yaml > /tmp/deploy.yaml
+          # the image is public once the package visibility is set to public; otherwise load it
+          docker build -t $IMG catsdogs-app
+          kind load docker-image $IMG --name chart-testing
+          kubectl apply -f /tmp/deploy.yaml
+          kubectl rollout status deployment/catsdogs-ci --timeout=180s
+      - name: Verify application is running
+        run: |
+          kubectl get deployments,pods,svc
+          kubectl port-forward svc/catsdogs-ci 8080:80 &
+          sleep 5
+          curl -sf http://localhost:8080/healthz

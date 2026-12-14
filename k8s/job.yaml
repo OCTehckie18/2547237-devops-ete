@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catsdogs-init-job
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: init
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'Seeding Cats vs Dogs initial data...'; sleep 5; echo 'Done at' $(date)"]
+          envFrom:
+            - configMapRef:
+                name: catsdogs-config

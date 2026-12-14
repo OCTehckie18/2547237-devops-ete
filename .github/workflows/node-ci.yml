@@ -1,0 +1,29 @@
+name: Node.js CI (Q3)
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: node-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Check that the application builds
+        run: npm run build
+      - name: Run tests
+        run: npm test
+      - name: Build Docker image
+        run: docker build -t node-mongo-app:ci .

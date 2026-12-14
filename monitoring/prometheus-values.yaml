@@ -1,0 +1,40 @@
+# kube-prometheus-stack values: Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    scrapeInterval: 15s
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30093
+  config:
+    global:
+      resolve_timeout: 1m
+    route:
+      receiver: ops-team
+      group_by: [alertname]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 5m
+      routes:
+        - matchers: ['alertname="Watchdog"']
+          receiver: "null"
+    receivers:
+      - name: "null"
+      - name: ops-team
+        webhook_configs:
+          - url: http://alert-webhook.monitoring.svc:8080/
+            send_resolved: true
+grafana:
+  adminPassword: admin123
+  service:
+    type: NodePort
+    nodePort: 30300
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}

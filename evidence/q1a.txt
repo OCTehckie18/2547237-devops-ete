@@ -1,0 +1,84 @@
+$ kubectl get deployments
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+catsdogs   2/2     2            2           47s
+redis      1/1     1            1           47s
+
+$ kubectl get pods
+NAME                        READY   STATUS    RESTARTS   AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+catsdogs-67ff799d74-qtkkv   1/1     Running   0          47s   10.244.0.3   catsdogs-control-plane   <none>           <none>
+catsdogs-67ff799d74-tngwz   1/1     Running   0          47s   10.244.0.7   catsdogs-control-plane   <none>           <none>
+redis-5d85cc97f8-w9ccv      1/1     Running   0          47s   10.244.0.5   catsdogs-control-plane   <none>           <none>
+
+$ kubectl get svc
+NAME         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+catsdogs     NodePort    10.96.42.46     <none>        80:30080/TCP   47s
+kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP        66s
+redis        ClusterIP   10.96.116.205   <none>        6379/TCP       47s
+
+$ kubectl scale deployment catsdogs --replicas=4
+deployment.apps/catsdogs scaled
+Waiting for deployment "catsdogs" rollout to finish: 2 of 4 updated replicas are available...
+Waiting for deployment "catsdogs" rollout to finish: 3 of 4 updated replicas are available...
+deployment "catsdogs" successfully rolled out
+
+$ kubectl get pods  (after scaling to 4)
+NAME                        READY   STATUS    RESTARTS   AGE
+catsdogs-67ff799d74-lrn92   1/1     Running   0          8s
+catsdogs-67ff799d74-qtkkv   1/1     Running   0          55s
+catsdogs-67ff799d74-tngwz   1/1     Running   0          55s
+catsdogs-67ff799d74-xq878   1/1     Running   0          8s
+
+$ kubectl set image deployment/catsdogs vote=dockersamples/examplevotingapp_vote:after
+deployment.apps/catsdogs image updated
+
+$ kubectl rollout status deployment/catsdogs
+Waiting for deployment "catsdogs" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 1 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "catsdogs" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catsdogs" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "catsdogs" rollout to finish: 1 old replicas are pending termination...
+deployment "catsdogs" successfully rolled out
+
+$ kubectl rollout history deployment/catsdogs
+deployment.apps/catsdogs 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+
+$ kubectl get deployments
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+catsdogs   4/4     4            4           87s
+redis      1/1     1            1           87s
+
+$ kubectl get pods
+NAME                        READY   STATUS        RESTARTS   AGE
+catsdogs-67ff799d74-qtkkv   1/1     Terminating   0          87s
+catsdogs-dbd84858c-8bgpr    1/1     Running       0          32s
+catsdogs-dbd84858c-f2p9h    1/1     Running       0          19s
+catsdogs-dbd84858c-m2z6w    1/1     Running       0          6s
+catsdogs-dbd84858c-qfggc    1/1     Running       0          12s
+
+$ kubectl describe deployment catsdogs (image + resources)
+Replicas:               4 desired | 4 updated | 4 total | 4 available | 0 unavailable
+StrategyType:           RollingUpdate
+    Image:      dockersamples/examplevotingapp_vote:after
+    Limits:
+      cpu:     250m
+      memory:  256Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+  Available      True    MinimumReplicasAvailable
+
+$ curl -s -o /dev/null -w "%{http_code}" http://localhost:8081
+HTTP 200

@@ -1,0 +1,87 @@
+$ kubectl apply -f k8s/job.yaml
+job.batch/catsdogs-init-job created
+job.batch/catsdogs-init-job condition met
+
+$ kubectl logs job/catsdogs-init-job
+Seeding Cats vs Dogs initial data...
+Done at Mon Dec 14 03:01:48 UTC 2026
+
+$ kubectl apply -f k8s/cronjob.yaml
+cronjob.batch/catsdogs-cleanup created
+(waiting ~130s for CronJob to fire)
+
+$ kubectl get jobs
+NAME                        STATUS     COMPLETIONS   DURATION   AGE
+catsdogs-cleanup-29953622   Complete   1/1           3s         2m1s
+catsdogs-cleanup-29953623   Complete   1/1           3s         61s
+catsdogs-cleanup-29953624   Running    0/1           1s         1s
+catsdogs-init-job           Complete   1/1           15s        2m25s
+
+$ kubectl get cronjobs
+NAME               SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+catsdogs-cleanup   */1 * * * *   <none>     False     1        2s              2m11s
+
+$ kubectl get configmap catsdogs-config -o yaml
+apiVersion: v1
+data:
+  APP_ENV: lab
+  LOG_LEVEL: info
+  OPTION_A: Cats
+  OPTION_B: Dogs
+kind: ConfigMap
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","data":{"APP_ENV":"lab","LOG_LEVEL":"info","OPTION_A":"Cats","OPTION_B":"Dogs"},"kind":"ConfigMap","metadata":{"annotations":{},"name":"catsdogs-config","namespace":"default"}}
+  name: catsdogs-config
+  namespace: default
+
+$ kubectl get secret catsdogs-secret
+NAME              TYPE     DATA   AGE
+catsdogs-secret   Opaque   2      4m8s
+
+$ kubectl exec <pod> -- env | grep -E "OPTION|DB_"  (ConfigMap + Secret injected)
+APP_ENV=lab
+OPTION_A=Cats
+OPTION_B=Dogs
+DB_PASSWORD=<present, value hidden>
+
+$ helm install demo ./helm/catsdogs -n helm-demo --create-namespace
+NAME: demo
+LAST DEPLOYED: Mon Dec 14 08:34:03 2026
+NAMESPACE: helm-demo
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+
+$ helm upgrade demo ./helm/catsdogs -n helm-demo --set replicaCount=3 --set config.OPTION_A=Kittens
+Release "demo" has been upgraded. Happy Helming!
+NAME: demo
+LAST DEPLOYED: Mon Dec 14 08:34:04 2026
+NAMESPACE: helm-demo
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+
+$ helm list -n helm-demo
+NAME	NAMESPACE	REVISION	UPDATED                              	STATUS  	CHART         	APP VERSION
+demo	helm-demo	2       	2026-12-14 08:34:04.7231226 +0530 IST	deployed	catsdogs-0.1.0	1.0        
+
+$ helm history demo -n helm-demo
+REVISION	UPDATED                 	STATUS    	CHART         	APP VERSION	DESCRIPTION     
+1       	Mon Dec 14 08:34:03 2026	superseded	catsdogs-0.1.0	1.0        	Install complete
+2       	Mon Dec 14 08:34:04 2026	deployed  	catsdogs-0.1.0	1.0        	Upgrade complete
+
+$ kubectl get pods -n helm-demo
+NAME                    READY   STATUS        RESTARTS   AGE
+demo-65487c66bb-7sktd   1/1     Running       0          3s
+demo-65487c66bb-lgsrr   1/1     Running       0          2s
+demo-65487c66bb-ssklc   1/1     Running       0          2s
+demo-87448f85f-5rdbm    1/1     Terminating   0          3s
+demo-87448f85f-cbdbk    1/1     Terminating   0          5s
+demo-87448f85f-kks44    1/1     Terminating   0          5s
+
+$ kubectl get cm demo-config -n helm-demo -o jsonpath={.data}
+{"LOG_LEVEL":"info","OPTION_A":"Kittens","OPTION_B":"Dogs"}
